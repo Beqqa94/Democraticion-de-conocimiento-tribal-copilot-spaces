@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101a35">
+  <meta name="description" content="A simple, responsive weather dashboard powered by Open-Meteo.">
+  <title>Weather — Skydesk</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --ink: #f5f7ff;
+      --muted: #aab5d0;
+      --panel: rgba(27, 40, 75, .78);
+      --line: rgba(213, 224, 255, .13);
+      --accent: #9dc5ff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      color: var(--ink);
+      background: radial-gradient(ellipse at 75% 4%, #334d82 0, transparent 38%), linear-gradient(145deg, #101a35, #17294b 58%, #17213e);
+    }
+    button, input { font: inherit; }
+    button { color: inherit; }
+    .shell { width: min(1050px, calc(100% - 32px)); margin: 0 auto; padding: 38px 0 28px; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin-bottom: 30px; }
+    .brand { display: flex; align-items: center; gap: 12px; font-size: 1.15rem; font-weight: 750; letter-spacing: .02em; }
+    .brand-mark { display: grid; width: 42px; height: 42px; place-items: center; border: 1px solid var(--line); border-radius: 15px; background: rgba(255,255,255,.08); font-size: 1.35rem; }
+    .controls { display: flex; align-items: center; gap: 10px; }
+    .search { display: flex; gap: 8px; }
+    input { width: min(270px, 43vw); min-height: 44px; padding: 0 14px; color: var(--ink); border: 1px solid var(--line); border-radius: 13px; outline: none; background: rgba(8, 17, 39, .55); }
+    input::placeholder { color: #aab5d0; }
+    input:focus, button:focus-visible { outline: 3px solid #9dc5ff; outline-offset: 2px; }
+    .button { min-height: 44px; padding: 0 15px; border: 1px solid var(--line); border-radius: 13px; background: rgba(255,255,255,.09); cursor: pointer; transition: background .2s, transform .2s; }
+    .button:hover { background: rgba(255,255,255,.16); transform: translateY(-1px); }
+    .button.primary { color: #10203d; border-color: transparent; background: #c1dcff; font-weight: 700; }
+    .button.primary:hover { background: #d7e8ff; }
+    main { display: grid; gap: 18px; }
+    .card { border: 1px solid var(--line); border-radius: 24px; background: var(--panel); box-shadow: 0 20px 60px rgba(4, 10, 28, .18); backdrop-filter: blur(14px); }
+    .current { display: grid; grid-template-columns: 1.15fr .85fr; gap: 28px; align-items: center; min-height: 300px; padding: clamp(24px, 5vw, 48px); }
+    .eyebrow { margin: 0 0 9px; color: var(--muted); font-size: .88rem; letter-spacing: .12em; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(1.7rem, 4vw, 2.5rem); letter-spacing: -.035em; }
+    .updated { margin: 8px 0 0; color: var(--muted); }
+    .temperature-row { display: flex; align-items: center; gap: 14px; margin: 16px 0 8px; }
+    .temperature { font-size: clamp(4.5rem, 12vw, 7rem); font-weight: 300; line-height: 1; letter-spacing: -.08em; }
+    .weather-icon { font-size: clamp(3.2rem, 8vw, 5rem); filter: drop-shadow(0 8px 12px rgba(0,0,0,.16)); }
+    .condition { margin: 0; color: #d8e2f8; font-size: 1.15rem; }
+    .details { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .detail { min-height: 94px; padding: 17px; border: 1px solid var(--line); border-radius: 17px; background: rgba(255,255,255,.045); }
+    .detail-label { color: var(--muted); font-size: .85rem; }
+    .detail-value { margin-top: 9px; font-size: 1.22rem; font-weight: 650; }
+    .section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 14px; }
+    .section-heading h2 { margin: 0; font-size: 1.08rem; }
+    .forecast-wrap { padding: 22px; }
+    .forecast { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+    .day { min-width: 0; padding: 18px 10px; text-align: center; border: 1px solid var(--line); border-radius: 18px; background: rgba(255,255,255,.045); }
+    .day-name { color: #d9e3f7; font-weight: 650; }
+    .day-icon { margin: 13px 0; font-size: 2rem; }
+    .day-condition { min-height: 34px; color: var(--muted); font-size: .78rem; }
+    .day-temps { display: flex; justify-content: center; gap: 9px; margin-top: 12px; }
+    .low { color: var(--muted); }
+    .rain { margin-top: 10px; color: #b7d5ff; font-size: .8rem; }
+    .message { min-height: 24px; margin: 0; color: var(--muted); }
+    .message.error { color: #ffb8bb; }
+    footer { padding-top: 19px; color: var(--muted); text-align: center; font-size: .82rem; }
+    footer a { color: #c1dcff; }
+    [hidden] { display: none !important; }
+    @media (max-width: 700px) {
+      .shell { padding-top: 22px; }
+      header { align-items: flex-start; flex-direction: column; }
+      .controls { width: 100%; }
+      .search { flex: 1; }
+      input { width: 100%; min-width: 0; }
+      .current { grid-template-columns: 1fr; gap: 24px; }
+      .forecast { grid-template-columns: repeat(5, minmax(120px, 1fr)); overflow-x: auto; padding-bottom: 5px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="brand"><span class="brand-mark" aria-hidden="true">☀</span><span>Skydesk <span style="color:var(--muted);font-weight:500">/ Weather</span></span></div>
+      <div class="controls">
+        <form class="search" id="search-form" role="search">
+          <label for="city" class="visually-hidden" hidden>Search for a city</label>
+          <input id="city" name="city" type="search" placeholder="Search a city…" autocomplete="off" required aria-label="Search for a city">
+          <button class="button primary" type="submit">Search</button>
+        </form>
+        <button class="button" id="units" type="button" aria-label="Switch to Fahrenheit">°C</button>
+      </div>
+    </header>
+
+    <main>
+      <p class="message" id="message" role="status" aria-live="polite">Loading weather…</p>
+      <section class="card current" id="current-card" aria-label="Current weather" hidden>
+        <div>
+          <p class="eyebrow" id="place-country"></p>
+          <h1 id="place-name"></h1>
+          <p class="updated" id="local-time"></p>
+          <div class="temperature-row"><span class="temperature" id="temperature"></span><span class="weather-icon" id="current-icon" aria-hidden="true"></span></div>
+          <p class="condition" id="condition"></p>
+        </div>
+        <div class="details" aria-label="Current weather details">
+          <div class="detail"><div class="detail-label">Feels like</div><div class="detail-value" id="feels-like">—</div></div>
+          <div class="detail"><div class="detail-label">Humidity</div><div class="detail-value" id="humidity">—</div></div>
+          <div class="detail"><div class="detail-label">Wind</div><div class="detail-value" id="wind">—</div></div>
+          <div class="detail"><div class="detail-label">Precipitation</div><div class="detail-value" id="precipitation">—</div></div>
+        </div>
+      </section>
+
+      <section class="card forecast-wrap" id="forecast-card" aria-labelledby="forecast-title" hidden>
+        <div class="section-heading"><h2 id="forecast-title">5-day forecast</h2><span class="eyebrow" style="margin:0">Your week ahead</span></div>
+        <div class="forecast" id="forecast"></div>
+      </section>
+    </main>
+    <footer>Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a> · No API key required</footer>
+  </div>
+
+  <script>
+    const $ = (selector) => document.querySelector(selector);
+    const form = $('#search-form');
+    const cityInput = $('#city');
+    const message = $('#message');
+    const unitsButton = $('#units');
+    let useFahrenheit = false;
+    let selectedPlace = null;
+
+    const weatherDescriptions = {
+      0: ['Clear sky', '☀️'], 1: ['Mainly clear', '🌤️'], 2: ['Partly cloudy', '⛅'], 3: ['Overcast', '☁️'],
+      45: ['Fog', '🌫️'], 48: ['Rime fog', '🌫️'], 51: ['Light drizzle', '🌦️'], 53: ['Drizzle', '🌦️'], 55: ['Heavy drizzle', '🌧️'],
+      56: ['Freezing drizzle', '🌧️'], 57: ['Heavy freezing drizzle', '🌧️'], 61: ['Light rain', '🌦️'], 63: ['Rain', '🌧️'], 65: ['Heavy rain', '🌧️'],
+      66: ['Freezing rain', '🌧️'], 67: ['Heavy freezing rain', '🌧️'], 71: ['Light snow', '🌨️'], 73: ['Snow', '🌨️'], 75: ['Heavy snow', '❄️'],
+      77: ['Snow grains', '❄️'], 80: ['Rain showers', '🌦️'], 81: ['Showers', '🌧️'], 82: ['Heavy showers', '⛈️'], 85: ['Snow showers', '🌨️'],
+      86: ['Heavy snow showers', '🌨️'], ைக்க: ['Thunderstorm', '⛈️'], 95: ['Thunderstorm', '⛈️'], 96: ['Thunderstorm with hail', '⛈️'], 99: ['Thunderstorm with heavy hail', '⛈️']
+    };
+    // WMO codes 95–99 describe thunderstorms; all unrecognized codes get a safe fallback.
+    function describe(code) { return weatherDescriptions[code] || ['Weather conditions', '🌡️']; }
+    function setMessage(text, isError = false) {
+      message.textContent = text;
+      message.classList.toggle('error', isError);
+      message.hidden = !text;
+    }
+    function formatTemperature(value) { return `${Math.round(value)}°`; }
+
+    async function findPlace(query) {
+      const url = new URL('https://geocoding-api.open-meteo.com/v1/search');
+      url.search = new URLSearchParams({ name: query, count: '1', language: 'en', format: 'json' });
+      const response = await fetch(url);
+      if (!response.ok) throw new Error('Could not search for that location. Please try again.');
+      const data = await response.json();
+      if (!data.results?.length) throw new Error(`No results found for “${query}”. Try another city.`);
+      return data.results[0];
+    }
+
+    async function loadWeather(place) {
+      selectedPlace = place;
+      setMessage('Loading weather…');
+      $('#current-card').hidden = true;
+      $('#forecast-card').hidden = true;
+      const params = new URLSearchParams({
+        latitude: place.latitude,
+        longitude: place.longitude,
+        current: 'temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m',
+        daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max',
+        timezone: 'auto', forecast_days: '5',
+        temperature_unit: useFahrenheit ? 'fahrenheit' : 'celsius',
+        wind_speed_unit: useFahrenheit ? 'mph' : 'kmh'
+      });
+      const response = await fetch(`https://api.open-meteo.com/v1/forecast?${params}`);
+      if (!response.ok) throw new Error('Weather data is temporarily unavailable. Please try again.');
+      const data = await response.json();
+      renderWeather(place, data);
+    }
+
+    function renderWeather(place, data) {
+      const current = data.current;
+      const unit = useFahrenheit ? 'F' : 'C';
+      const [description, icon] = describe(current.weather_code);
+      $('#place-name').textContent = place.name;
+      $('#place-country').textContent = [place.admin1, place.country].filter(Boolean).join(' · ');
+      $('#local-time').textContent = `Local time · ${new Intl.DateTimeFormat(undefined, { weekday: 'long', hour: 'numeric', minute: '2-digit', timeZone: data.timezone }).format(new Date(current.time))}`;
+      $('#temperature').textContent = formatTemperature(current.temperature_2m);
+      $('#current-icon').textContent = icon;
+      $('#condition').textContent = description;
+      $('#feels-like').textContent = `${formatTemperature(current.apparent_temperature)}${unit}`;
+      $('#humidity').textContent = `${current.relative_humidity_2m}%`;
+      $('#wind').textContent = `${Math.round(current.wind_speed_10m)} ${useFahrenheit ? 'mph' : 'km/h'}`;
+      $('#precipitation').textContent = `${current.precipitation} mm`;
+      const forecast = $('#forecast');
+      forecast.replaceChildren();
+      data.daily.time.forEach((date, index) => {
+        const [dayDescription, dayIcon] = describe(data.daily.weather_code[index]);
+        const day = document.createElement('article');
+        day.className = 'day';
+        const dateLabel = index === 0 ? 'Today' : new Intl.DateTimeFormat(undefined, { weekday: 'short', timeZone: data.timezone }).format(new Date(`${date}T12:00:00`));
+        day.innerHTML = `<div class="day-name">${dateLabel}</div><div class="day-icon" aria-hidden="true">${dayIcon}</div><div class="day-condition">${dayDescription}</div><div class="day-temps"><strong>${formatTemperature(data.daily.temperature_2m_max[index])}°</strong><span class="low">${formatTemperature(data.daily.temperature_2m_min[index])}°</span></div><div class="rain">💧 ${data.daily.precipitation_probability_max[index] ?? 0}%</div>`;
+        forecast.append(day);
+      });
+      $('#current-card').hidden = false;
+      $('#forecast-card').hidden = false;
+      setMessage('');
+    }
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const query = cityInput.value.trim();
+      if (!query) return;
+      try { await loadWeather(await findPlace(query)); }
+      catch (error) { setMessage(error.message || 'Something went wrong. Please try again.', true); }
+    });
+
+    unitsButton.addEventListener('click', async () => {
+      useFahrenheit = !useFahrenheit;
+      unitsButton.textContent = useFahrenheit ? '°F' : '°C';
+      unitsButton.setAttribute('aria-label', `Switch to ${useFahrenheit ? 'Celsius' : 'Fahrenheit'}`);
+      if (selectedPlace) {
+        try { await loadWeather(selectedPlace); }
+        catch (error) { setMessage(error.message || 'Could not update units.', true); }
+      }
+    });
+
+    (async function start() {
+      try { await loadWeather(await findPlace('London')); }
+      catch (error) { setMessage(error.message || 'Weather could not be loaded. Search for a city to try again.', true); }
+    })();
+  </script>
+</body>
+</html>
